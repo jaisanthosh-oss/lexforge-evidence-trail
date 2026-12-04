@@ -1,4 +1,5 @@
 # LexForge upgrade
+- [ ] Remove frame-dependent analysis stalls and test the full dashboard success/error flow without changing legal evidence or design.
 - [x] Repair analysis execution, loading/errors and stale snapshots; run regression tests and verify the button flow.
 - [x] Build a typed, deterministic rules engine with exception checks and traceable evidence.
 - [x] Build an editable LexForge analysis workspace and honest citation indicators.

@@ -24,8 +24,9 @@ export function useAnalysis(initialSpecification: string, initialJurisdictions: 
     setRunning(true);
     setError(null);
     try {
-      // Yield through a paint before the synchronous engine starts.
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      // Let React display progress without depending on frame callbacks, which
+      // can stop entirely when the embedded preview is hidden or suspended.
+      await new Promise<void>(resolve => setTimeout(resolve, 50));
       const result = analyze(snapshot.specification, snapshot.jurisdictions);
       setCompleted(previous => ({ analysis: result, revision: previous.revision + 1 }));
       return true;

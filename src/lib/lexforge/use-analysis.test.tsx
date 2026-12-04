@@ -9,6 +9,17 @@ const calculator = 'A calculator performs local arithmetic.';
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('Analysis execution state', () => {
+  it('completes even when the preview does not deliver animation frames', async () => {
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+    const { result } = renderHook(() => useAnalysis(spec, ['EU', 'US']));
+    await act(async () => { expect(await result.current.runAnalysis(calculator, ['EU'])).toBe(true); });
+    expect(frame).not.toHaveBeenCalled();
+    expect(result.current.analysis.specification).toBe(calculator);
+    expect(result.current.analysis.matches).toHaveLength(0);
+    expect(result.current.isStale(calculator, ['EU'])).toBe(false);
+    expect(result.current.running).toBe(false);
+  });
+
   it('uses current inputs and atomically replaces every result and the successful snapshot', async () => {
     const { result } = renderHook(() => useAnalysis(calculator, ['EU', 'US']));
     expect(result.current.isStale(spec, ['EU', 'US'])).toBe(true);
