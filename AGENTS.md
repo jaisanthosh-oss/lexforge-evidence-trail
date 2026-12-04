@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep regulatory types, the rule catalog, fact extraction/analysis and specification presets separate under `src/lib/lexforge`; presets supply inputs only, so results remain deterministic and reusable.
+- Render the client-side analysis workspace at `/` with focused explanation components; no server or persistence is needed for the current in-session workflow.
+- Keep legal summaries unverified unless backed by recorded official-source checks; simulation evidence must never imply enacted requirements.
