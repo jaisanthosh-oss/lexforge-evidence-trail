@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Check, CheckCheck, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Fingerprint, GitBranch, Globe2, Layers3, ListChecks, Play, Scale, ShieldCheck, SlidersHorizontal, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Check, CheckCheck, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Fingerprint, GitBranch, Globe2, Layers3, ListChecks, LoaderCircle, Play, Scale, ShieldCheck, SlidersHorizontal, Sparkles, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConflictCard } from '@/components/lexforge/ConflictCard';
 import { HighlightedSpec } from '@/components/lexforge/HighlightedSpec';
-import { analyze } from '@/lib/lexforge/engine';
+import { useAnalysis } from '@/lib/lexforge/use-analysis';
 import { presets } from '@/lib/lexforge/presets';
 import type { Jurisdiction } from '@/lib/lexforge/types';
 
@@ -30,16 +30,15 @@ function Index() {
  const [spec, setSpec] = useState(defaultSpec);
  const [selected, setSelected] = useState<Jurisdiction[]>([...defaultJurisdictions]);
  const [presetId, setPresetId] = useState('broker');
- const [analysis, setAnalysis] = useState(() => analyze(defaultSpec, defaultJurisdictions));
+ const { analysis, revision, running, error, isStale, runAnalysis } = useAnalysis(defaultSpec, defaultJurisdictions);
  const [view, setView] = useState<View>('analysis');
- const [revision, setRevision] = useState(1);
  const [showInput, setShowInput] = useState(false);
- const dirty = spec !== analysis.specification || selected.join(',') !== analysis.jurisdictions.join(',');
+ const dirty = isStale(spec, selected);
  const changePreset = (id: string) => {
   const preset = presets.find(p => p.id === id); if (!preset) return;
   setPresetId(id); setSpec(preset.specification); setSelected([...preset.jurisdictions]);
  };
- const run = () => { setAnalysis(analyze(spec, selected)); setRevision(r => r + 1); setView('analysis'); };
+ const run = async () => { if (await runAnalysis(spec, selected)) setView('analysis'); };
  const exportReport = () => {
   const blob = new Blob([JSON.stringify({ application: 'LexForge', disclaimer: 'Rule-based decision support, not legal advice. Unverified summaries and hypothetical scenarios require legal review.', ...analysis }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'lexforge-analysis.json'; a.click(); URL.revokeObjectURL(url);
@@ -71,10 +70,11 @@ function Index() {
       <label className="field-label" htmlFor="preset">Starting scenario<span className="font-normal text-muted-foreground">01</span></label><select className="preset-select" id="preset" value={presetId} onChange={e => changePreset(e.target.value)}>{presets.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <div className="field-block"><label className="field-label" htmlFor="spec">Product feature specification<span className="font-normal text-muted-foreground">02</span></label><textarea className="spec-editor" id="spec" value={spec} onChange={e => setSpec(e.target.value)} spellCheck={false}/><div className="field-footer"><span>{spec.length} CHARACTERS</span><span>{dirty ? 'UNANALYSED CHANGES' : 'INPUTS IN SYNC'}</span></div></div>
       <fieldset className="field-block"><legend className="field-label w-full">Applicable jurisdictions<span className="font-normal text-muted-foreground">03</span></legend><div className="jurisdictions">{jurisdictions.map(j => <Button variant="outline" className="jurisdiction-button" key={j.id} title={j.name} aria-label={j.name} aria-pressed={selected.includes(j.id)} onClick={() => setSelected(s => s.includes(j.id) ? s.filter(id => id !== j.id) : [...s,j.id])}>{selected.includes(j.id) ? <Check size={12}/> : <Globe2 size={12}/>} {j.short}</Button>)}</div></fieldset>
-      <Button className="run-button" onClick={run} disabled={!spec.trim() || !selected.length}><Play fill="currentColor" size={12}/>Run conflict analysis<ArrowRight className="ml-auto"/></Button>
+      <Button className="run-button" onClick={run} disabled={running || !spec.trim() || !selected.length} aria-busy={running} aria-label={running ? 'Analysing specification…' : 'Run conflict analysis'}>{running ? <LoaderCircle className="motion-safe:animate-spin" size={12}/> : <Play fill="currentColor" size={12}/>}<span role="status">{running ? 'Analysing specification…' : 'Run conflict analysis'}</span><ArrowRight className="ml-auto"/></Button>
+      {error && <div role="alert" className="warning-banner mt-3"><TriangleAlert size={14}/><span>{error}</span></div>}
       <p className="input-footnote">{!selected.length ? 'Select at least one jurisdiction.' : !spec.trim() ? 'Enter a product specification.' : 'Legal summaries require source review. Fictional scenarios are not enacted requirements.'}</p>
      </div><div className="pipeline"><div className="trigger-label">ANALYSIS LINEAGE</div><div className="pipeline-nodes"><span className="pipeline-node"><FileText size={14}/></span><ArrowRight size={12}/><span className="pipeline-node"><Fingerprint size={14}/></span><ArrowRight size={12}/><span className="pipeline-node"><Scale size={14}/></span><ArrowRight size={12}/><span className="pipeline-node"><GitBranch size={14}/></span></div><div className="pipeline-labels"><span>INPUT</span><span>FACTS</span><span>RULES</span><span>FINDINGS</span></div></div></section>
-     <section className="min-w-0" aria-label="Analysis results">
+     <section className="min-w-0" aria-label="Analysis results" aria-busy={running}>
       <div className="result-top"><div className="result-tabs" role="tablist" aria-label="Analysis views">{views.map(item => <Button key={item.id} role="tab" variant="ghost" className="result-tab" data-active={view === item.id} aria-selected={view === item.id} onClick={() => setView(item.id)}>{item.label}<span className="tab-count">{item.count}</span></Button>)}</div></div>
       {dirty && <div className="warning-banner"><TriangleAlert size={14}/><span>Inputs have changed. Findings below reflect the last analysis; run again to update.</span></div>}
       <div className="result-content" key={`${view}-${revision}`}>

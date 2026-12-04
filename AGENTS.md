@@ -33,3 +33,4 @@ use the editor.
 - Keep regulatory types, the rule catalog, fact extraction/analysis and specification presets separate under `src/lib/lexforge`; presets supply inputs only, so results remain deterministic and reusable.
 - Render the client-side analysis workspace at `/` with focused explanation components; no server or persistence is needed for the current in-session workflow.
 - Keep legal summaries unverified unless backed by recorded official-source checks; simulation evidence must never imply enacted requirements.
+- Keep analysis execution in the client-side `useAnalysis` hook, committing the result and revision together only on success; this preserves a reliable last-analyzed snapshot through errors and in-flight edits.
